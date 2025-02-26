@@ -33,14 +33,15 @@ class RK4Solver {
                     
                     double systemForces = systemForcesFunc.compute(y, b, time);
                     // Calculate motor force, including feedforward and PID control
-                    double maxForce = motor.maxTorqueFromVel(b / forceMultiplier);
+                    double motorVelocity = b * forceMultiplier;
+                    double maxForce = motor.maxTorqueFromVel(motorVelocity);
                     //Find force to cause acceleration of acceleration limit F = ma
                     // motorForce =
                     
                     double motorForce = forceMultiplier * Math.max(-maxForce, Math.min(
-                            (-this.kD * b - this.kI * a - this.kP * (y - target) - feedForwardFunction.compute(y, b, time)/forceMultiplier), maxForce));
+                            (-this.kD * b - this.kI * a - this.kP * (y - target) - feedForwardFunction.compute(y, b, time))/forceMultiplier, maxForce));
                     
-                    motorCommands.add(motor.controllerSingalFromTorque(motorForce/forceMultiplier, b*forceMultiplier));
+                    motorCommands.add(motor.controllerSingalFromTorque(motorForce, motorVelocity));
                     
                     // Update velocity using Newton's second law
                     double db = (motorForce + systemForces) / this.mass;

@@ -31,18 +31,18 @@ public class Main {
                 targets[i] = 10; // Initial target value
             }
             else if (i < targets.length / 2) {
-                targets[i] = -10; // Initial target value
+                targets[i] = 0; // Initial target value
             }
              else {
-                targets[i] = 0; // Target value transitions
+                targets[i] = 10; // Target value transitions
             }
         }
 
         // PID constants (adjust these values to tune the controller)
-        double P = .5;  // Proportional constant (force/position)
-        double I = .00;  // Integral constant (force/accumulated error)
-        double D = .4;   // Derivative constant (force/velocity)
-        double m = 10;     // Mass of the system
+        double P = 2;  // Proportional constant (force/position)
+        double I = .0;  // Integral constant (force/accumulated error)
+        double D = .8;   // Derivative constant (force/velocity)
+        double m = .1;     // Mass of the system
 
     
         // Motor settings
@@ -50,9 +50,9 @@ public class Main {
         motor.setCurrentLimit(40.0); // Set current limit for the motor
 
         //System functions:
-        FFFunction feedForward = (position, velocity, time) -> { return -9.81 * 10; };
-        SystemForceFunction systemForceFunc = (position, velocity, time) -> { return -9.81 * 10;};
-        ForceMultiplicationFunction forceMult = (position) -> {return 100;};
+        FFFunction feedForward = (position, velocity, time) -> { return -9.81 * m; };
+        SystemForceFunction systemForceFunc = (position, velocity, time) -> { return -9.81 * m;};
+        ForceMultiplicationFunction forceMult = (position) -> {return 10;};
 
 
         // Create the RK4 solver with the control system dynamics
@@ -64,7 +64,11 @@ public class Main {
 
         // Create and display the simulation results using charts
         ChartPlotter plotter = new ChartPlotter();
-        plotter.createCombinedChart("System Simulation Results", "Time (s)", results, startTime, dt, true, false, false, false);
+        plotter.createCombinedChart("System Simulation Results", "Time (s)", results, startTime, dt, 
+            true, 
+            false, 
+            true, 
+            false);
         plotter.createCommandChart("Motor commmands over time", "time", "Motor command value", solver3.getMotorCommands(), 0.0, dt);
         // double[] forces = new double[targets.length];
         // for(int i = 0; i < forces.length; i ++){
