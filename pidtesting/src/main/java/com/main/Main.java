@@ -49,7 +49,7 @@ public class Main {
         Motor motor = MotorLoader.loadMotorByName("Kraken X60 (FOC)*"); // Load motor by name
         motor.setCurrentLimit(40.0); // Set current limit for the motor
 
-        //System functions:
+        //System functions: //Need to be easier for a user to derive
         FFFunction feedForward = (position, velocity, time) -> { return -9.81 * m; };
         SystemForceFunction systemForceFunc = (position, velocity, time) -> { return -9.81 * m;};
         ForceMultiplicationFunction forceMult = (position) -> {return 10;};
