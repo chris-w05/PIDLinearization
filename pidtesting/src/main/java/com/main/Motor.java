@@ -57,10 +57,11 @@ public class Motor {
 
     //Deprecated
     public double torqueFromVoltage(double v_applied, double velocity) {
-        //System.out.println( kT + " " + v_applied + " " + velocity + " " + kV + " " + resistance + " " + currentLimit + " " + iFree);
-
-        return kT * (Math.min((v_applied - velocity / kV) / resistance, currentLimit) - iFree);
-    }
+        double computedCurrent = (v_applied - velocity / kV) / resistance;
+        // Clamp the current to the range [-currentLimit, currentLimit]
+        computedCurrent = Math.max(-currentLimit, Math.min(computedCurrent, currentLimit));
+    return kT * (computedCurrent - iFree);
+}
 
     public double voltageFromTorque(double torque){
         double desired_i = torque/kT;
@@ -108,6 +109,7 @@ public class Motor {
         frame.setVisible(true);
 
     }
+
 
 
     // Getters for the fields

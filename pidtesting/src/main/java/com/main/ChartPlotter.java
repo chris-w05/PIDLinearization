@@ -238,12 +238,14 @@ class ChartPlotter {
      * @param plotAcceleration Whether to include the acceleration series in the chart.
      */
     public void createCombinedChart(String title, String xLabel, double[][] results, double startTime, double dt,
-                                    boolean plotPosition, boolean plotError, boolean plotVelocity, boolean plotAcceleration) {
+                                    boolean plotPosition, boolean plotError, boolean plotVelocity, boolean plotAcceleration, boolean plotMotorPosition, boolean plotMotorVelocity) {
         // Create separate series for each data type
         XYSeries positionSeries = new XYSeries("Position (y)");
         XYSeries errorSeries = new XYSeries("Accumulated Error (a)");
         XYSeries velocitySeries = new XYSeries("Velocity (b)");
         XYSeries accelerationSeries = new XYSeries("Acceleration");
+        XYSeries motorPositionSeries = new XYSeries("Motor Position");
+        XYSeries motorVelocitySeries = new XYSeries("Motor Velocity");
 
         // Populate the series with data if selected by the flags
         for (int i = 0; i < results.length; i++) {
@@ -255,6 +257,8 @@ class ChartPlotter {
                 double acceleration = (results[i][2] - results[i - 1][2]) / dt; // Calculate acceleration
                 accelerationSeries.add(time, acceleration);
             }
+            if (plotMotorPosition) motorPositionSeries.add(time, results[i][3]);
+            if (plotMotorVelocity) motorVelocitySeries.add(time, results[i][4]);
         }
 
         // Create datasets for the selected series
@@ -262,14 +266,18 @@ class ChartPlotter {
         XYSeriesCollection errorDataset = null;
         XYSeriesCollection velocityDataset = null;
         XYSeriesCollection accelerationDataset = null;
+        XYSeriesCollection motorPositionDataset = null;
+        XYSeriesCollection motorVelocityDataset = null;
 
         if (plotPosition) positionDataset = new XYSeriesCollection(positionSeries);
         if (plotError) errorDataset = new XYSeriesCollection(errorSeries);
         if (plotVelocity) velocityDataset = new XYSeriesCollection(velocitySeries);
         if (plotAcceleration) accelerationDataset = new XYSeriesCollection(accelerationSeries);
+        if (plotMotorPosition) motorPositionDataset = new XYSeriesCollection(motorPositionSeries);
+        if (plotMotorVelocity) motorVelocityDataset = new XYSeriesCollection(motorVelocitySeries);
 
         // Create axes for the selected series
-        NumberAxis positionAxis = null, errorAxis = null, velocityAxis = null, accelerationAxis = null;
+        NumberAxis positionAxis = null, errorAxis = null, velocityAxis = null, accelerationAxis = null, motorPositionAxis = null, motorVelocityAxis = null;
         if (plotPosition) {
             positionAxis = new NumberAxis("Position (y)");
             positionAxis.setAutoRangeIncludesZero(false);
@@ -290,12 +298,24 @@ class ChartPlotter {
             accelerationAxis.setAutoRangeIncludesZero(false);
             accelerationAxis.setRange(calculateAxisRange(accelerationSeries));
         }
+        if (plotMotorPosition) {
+            motorPositionAxis = new NumberAxis("Motor Position");
+            motorPositionAxis.setAutoRangeIncludesZero(false);
+            motorPositionAxis.setRange(calculateAxisRange(motorPositionSeries));
+        }
+        if (plotMotorVelocity) {
+            motorVelocityAxis = new NumberAxis("Motor Velocity");
+            motorVelocityAxis.setAutoRangeIncludesZero(false);
+            motorVelocityAxis.setRange(calculateAxisRange(motorVelocitySeries));
+        }
 
         // Set up renderers
         XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer(true, false);
         XYLineAndShapeRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         XYLineAndShapeRenderer renderer3 = new XYLineAndShapeRenderer(true, false);
         XYLineAndShapeRenderer renderer4 = new XYLineAndShapeRenderer(true, false);
+        XYLineAndShapeRenderer renderer5 = new XYLineAndShapeRenderer(true, false);
+        XYLineAndShapeRenderer renderer6 = new XYLineAndShapeRenderer(true, false);
 
         // Create the plot and add datasets with corresponding renderers
         XYPlot plot = new XYPlot();
@@ -326,6 +346,18 @@ class ChartPlotter {
             plot.setDataset(datasetIndex, accelerationDataset);
             plot.setRenderer(datasetIndex, renderer4);
             plot.setRangeAxis(datasetIndex, accelerationAxis);
+        }
+
+        if (plotMotorPosition) {
+            plot.setDataset(datasetIndex, motorPositionDataset);
+            plot.setRenderer(datasetIndex, renderer5);
+            plot.setRangeAxis(datasetIndex, motorPositionAxis);
+        }
+
+        if (plotMotorVelocity) {
+            plot.setDataset(datasetIndex, motorVelocityDataset);
+            plot.setRenderer(datasetIndex, renderer6);
+            plot.setRangeAxis(datasetIndex, motorVelocityAxis);
         }
 
         // Shared time axis for all plots

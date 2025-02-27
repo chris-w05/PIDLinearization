@@ -23,30 +23,35 @@ class RK4Solver {
                     double y = input[0]; // Position
                     double a = input[1]; // Error (accumulated)
                     double b = input[2]; // Velocity
-                    
+
                     // Unpack the PID and system parameters
                     
                     // State equations for the system
                     double dy = b; // Position derivative is the velocity
                     double forceMultiplier = forceMultiplication.compute(y); // Apply force multiplier
+                    double dp = dy * forceMultiplier; //derivative of motor's position
                     double da = (y - target); // Error term (difference between target and current position)
                     
+                    //Scale values by mechanism ratio
+                    double motorPosition = y * forceMultiplier;
+                    double motorVelocity = b * forceMultiplier;
+                    double motorError = a * forceMultiplier;
+
                     double systemForces = systemForcesFunc.compute(y, b, time);
                     // Calculate motor force, including feedforward and PID control
-                    double motorVelocity = b * forceMultiplier;
-                    double maxForce = motor.maxTorqueFromVel(motorVelocity);
-                    //Find force to cause acceleration of acceleration limit F = ma
-                    // motorForce =
                     
-                    double motorForce = forceMultiplier * Math.max(-maxForce, Math.min(
-                            (-this.kD * b - this.kI * a - this.kP * (y - target) - feedForwardFunction.compute(y, b, time))/forceMultiplier, maxForce));
-                    
-                    motorCommands.add(motor.controllerSingalFromTorque(motorForce, motorVelocity));
+                    double signal = -this.kD * motorVelocity - this.kI * motorError - this.kP * (motorPosition - target) - feedForwardFunction.compute(y, b, time);
+                    double voltageLimit = 12;
+                    signal = Math.max( -voltageLimit, Math.min( voltageLimit, signal));
+                    double force = motor.torqueFromVoltage( signal, motorVelocity);
+
+                    motorCommands.add(signal);
                     
                     // Update velocity using Newton's second law
-                    double db = (motorForce + systemForces) / this.mass;
+                    double db = (force + systemForces) / this.mass;
                     // Return the state derivatives
-                    return new double[]{dy, da, db};
+
+                    return new double[]{dy, da, db, dp, db * forceMultiplier};
     };
 
     private final ODEFunction velocityODE = (input, target, time) -> {
