@@ -22,7 +22,7 @@ public class Main {
         double startTime = 0.0; // Start time for the simulation
         double endTime = 20.0;  // End time for the simulation
         double dt = 0.0001;      // Time step for the simulation
-        double[] initialConditions = {0, 0, 0, 0, 0}; // Initial conditions: position, error, and velocity
+        double[] initialConditions = {0, 0, 0, 0, 0, 0}; // Initial conditions: position, error, and velocity as well as motor position, velocity, and error
 
         // Set up the target trajectory for the simulation (e.g., a position setpoint)
         double[] targets = new double[(int) Math.ceil((endTime - startTime) / dt)];
@@ -31,7 +31,7 @@ public class Main {
                 targets[i] = 10; // Initial target value
             }
             else if (i < targets.length / 2) {
-                targets[i] = 0; // Initial target value
+                targets[i] = 10; // Initial target value
             }
              else {
                 targets[i] = 10; // Target value transitions
@@ -39,11 +39,13 @@ public class Main {
         }
 
         // PID constants (adjust these values to tune the controller)
-        double P = 1;  // Proportional constant (force/position)
+        double P = 2.8;  // Proportional constant (force/position)
         double I = .0;  // Integral constant (force/accumulated error)
-        double D = .0;   // Derivative constant (force/velocity)
+        double D = 3;   // Derivative constant (force/velocity)
         double m = 10;     // Mass of the system
         double f = 1;
+
+        int number_motors = 2;
 
     
         // Motor settings
@@ -57,7 +59,7 @@ public class Main {
 
 
         // Create the RK4 solver with the control system dynamics
-        RK4Solver solver3 = new RK4Solver( P, I, D, m, motor, feedForward, systemForceFunc, forceMult, RK4Solver.ControlType.POSITION);
+        RK4Solver solver3 = new RK4Solver( P, I, D, m, motor, feedForward, systemForceFunc, forceMult, number_motors, RK4Solver.ControlType.POSITION);
         
 
         // Run the simulation using the RK4 solver

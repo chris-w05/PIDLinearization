@@ -17,13 +17,16 @@ class RK4Solver {
     private double kD = 0;
     private double mass = 1;
     private Motor motor;
+    private int num_motors;
 
     private final ODEFunction positionODE = (input, target, time) -> {
                     // Unpack the state variables
                     double y = input[0]; // Position
                     double a = input[1]; // Error (accumulated)
                     double b = input[2]; // Velocity
-
+                    double motorPosition = input[3];
+                    double motorVelocity = input[4];
+                    double motorError = input[5];
                     // Unpack the PID and system parameters
                     
                     // State equations for the system
@@ -32,10 +35,7 @@ class RK4Solver {
                     double dp = dy * forceMultiplier; //derivative of motor's position
                     double da = (y - target); // Error term (difference between target and current position)
                     
-                    //Scale values by mechanism ratio
-                    double motorPosition = y * forceMultiplier;
-                    double motorVelocity = b * forceMultiplier;
-                    double motorError = a * forceMultiplier;
+                    
 
                     double systemForces = systemForcesFunc.compute(y, b, time);
                     // Calculate motor force, including feedforward and PID control
@@ -48,10 +48,10 @@ class RK4Solver {
                     motorCommands.add(signal);
                     
                     // Update velocity using Newton's second law
-                    double db = (force + systemForces) / this.mass;
+                    double db = (force * num_motors + systemForces) / this.mass;
                     // Return the state derivatives
 
-                    return new double[]{dy, da, db, dp, db * forceMultiplier};
+                    return new double[]{dy, da, db, dp, db * forceMultiplier, da*forceMultiplier};
     };
 
     private final ODEFunction velocityODE = (input, target, time) -> {
@@ -78,7 +78,7 @@ class RK4Solver {
                     motorCommands.add(motor.controllerSingalFromTorque(motorForce/forceMultiplier, b*forceMultiplier));
                     
                     // Update velocity using Newton's second law
-                    double db = (motorForce + systemForces) / this.mass;
+                    double db = (motorForce * num_motors + systemForces) / this.mass;
                     // Return the state derivatives
                     return new double[]{dy, da, db};
                 };
@@ -92,7 +92,12 @@ class RK4Solver {
         this.odeFunction = odeFunction;
     }
 
-    public RK4Solver( double kP, double kI, double kD, double mass, Motor motor, FFFunction ff, SystemForceFunction sff, ForceMultiplicationFunction fmf, ControlType mode ){
+    public RK4Solver( double kP, double kI, double kD, double mass, Motor motor, 
+            FFFunction ff, 
+            SystemForceFunction sff, 
+            ForceMultiplicationFunction fmf, 
+            int num_motors, 
+            ControlType mode ){
         this.mode = mode;
         this.feedForwardFunction = ff;
         this.systemForcesFunc = sff;
@@ -103,7 +108,8 @@ class RK4Solver {
         this.kD = kD;
         this.mass = mass;
         this.motor = motor;
-        
+        this.num_motors = num_motors;
+
         motorCommands = new ArrayList<>();
 
         if( null == mode){
