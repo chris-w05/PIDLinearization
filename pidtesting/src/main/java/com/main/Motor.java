@@ -14,8 +14,8 @@ public class Motor {
     // Units
     private double kT;            // Nm/A
     private double kV;            // radians/(second*volt)
-    private final double iFree;         // Amp
-    private final double resistance;    // Ohm
+    private double iFree;         // Amp
+    private double resistance;    // Ohm
     private double currentLimit = 40;        // Amp
     private final double vFree = 12;    //Volts
 
@@ -29,6 +29,22 @@ public class Motor {
     private Measurement diameter;
     private String url;
     private Measurement controllerWeight;
+    private Measurement moi;
+
+    private final ODEFunction motorKinematics = (state, target, time) -> {
+        double omega = state[0]; // Angular acceleration
+        double current = state[1]; // Current
+
+        double b = kT*iFree/freeSpeed.magnitude; // Damping coefficient
+        double J = 2.63; // Moment of inertia of motor, 
+        double L = .01; // inductance of motor
+        double[] result = new double[2];
+        result[0] = -omega * b / J + kT * current /J;
+        result[1] =  -omega * kV / J - resistance * current/L;
+        return result;
+    };
+
+    private RK4Solver motorSolver = new RK4Solver(motorKinematics);
 
 
     // Constructor to initialize Motor object
@@ -86,11 +102,11 @@ public class Motor {
         double maxV = 10000;
         int numberPoints = 100;
         XYSeries series = new XYSeries("T vs V");
-        Motor falcon500 = MotorLoader.loadMotorByName("Kraken X60 (FOC)*");
-        falcon500.setCurrentLimit(100);
+        Motor motor = MotorLoader.loadMotorByName("Kraken X60 (FOC)*");
+        motor.setCurrentLimit(100);
         for( int i = 0; i < numberPoints; i ++ ){
             double velocity = maxV * i / numberPoints;
-            series.add( velocity, falcon500.maxTorqueFromVel( velocity));
+            series.add( velocity, motor.maxTorqueFromVel( velocity));
         }
         XYSeriesCollection dataset = new XYSeriesCollection();
         dataset.addSeries(series);
@@ -149,12 +165,40 @@ public class Motor {
         return controllerWeight;
     }
 
+    public Measurement getmoi(){
+        return moi;
+    }
+
+    public Measurement getMOI() {
+        return moi;
+    }
+    public double getKT() {
+        return kT;
+    }
+
     public void setKT(double value){
         this.kT = value;
     }
 
     public void setKV(double value){
         this.kV = value;
+    }
+
+    public void setResistance(double value){
+        this.resistance = value;
+    }
+
+    public void setIFree(double value){
+        this.iFree = value;
+    }
+
+    public void setMOI(double value, String unit){
+        this.moi.magnitude = value;
+        this.moi.unit = unit;
+    }
+
+    public void setMOI(double value){
+        setMOI(value, "kg*m^2");
     }
 
     // Inner class for units
@@ -170,5 +214,6 @@ public class Motor {
         public String getUnit() {
             return unit;
         }
+        
     }
 }

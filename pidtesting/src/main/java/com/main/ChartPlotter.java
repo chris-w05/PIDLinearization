@@ -244,7 +244,7 @@ class ChartPlotter {
         boolean plotMotorPosition, boolean plotMotorVelocity) {
 
     // Create a map for series with labels as keys
-    Map<String, XYSeries> seriesMap = new LinkedHashMap<String, XYSeries>();
+    Map<String, XYSeries> seriesMap = new LinkedHashMap<>();
     if (plotPosition) seriesMap.put("Position (y)", new XYSeries("Position (y)"));
     if (plotError) seriesMap.put("Accumulated Error (a)", new XYSeries("Accumulated Error (a)"));
     if (plotVelocity) seriesMap.put("Velocity (b)", new XYSeries("Velocity (b)"));

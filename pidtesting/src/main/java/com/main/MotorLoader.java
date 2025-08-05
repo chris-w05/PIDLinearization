@@ -16,16 +16,27 @@ public class MotorLoader {
         return mapper.readValue(new File(filePath), mapper.getTypeFactory().constructCollectionType(List.class, Motor.class));
     }
 
-    public static Motor loadMotorByName( String motorName) throws IOException {
+    public static Motor loadMotorByName(String motorName) throws IOException {
+        // Assumes the motor is using 12V
+
         List<Motor> motors = loadMotors();
         Motor output = motors.stream()
-                     .filter(motor -> motor.getName().equalsIgnoreCase(motorName))
-                     .findFirst().get();
-        double kT = output.getStallTorque().getMagnitude()/output.getStallCurrent().getMagnitude();
-        double kV = output.getFreeSpeed().getMagnitude()/12;
-        output.setKT(kT); 
-        output.setKV(kV);      //ASSUMES A 12V DYNO
-        //System.out.println(kT + " " + kV);
+                .filter(motor -> motor.getName().equalsIgnoreCase(motorName))
+                .findFirst().get();
+        double kT = output.getStallTorque().getMagnitude() / output.getStallCurrent().getMagnitude();
+        double kV = output.getFreeSpeed().getMagnitude() / 12;
+        double resistance = 12 / output.getStallCurrent().getMagnitude();
+        output.setKT(kT);
+        output.setKV(kV); // ASSUMES A 12V DYNO
+        output.setResistance(resistance);
+
+        // Try to load angular momentum, set to default if missing
+        Motor.Measurement moi = output.getmoi(); //MOMent of intertia
+        if (moi == null) {
+            // Set to predetermined default value, e.g., 0.0001
+            output.setMOI(.0000263, "kg*m^2");
+        }
+
         return output;
     }
 }

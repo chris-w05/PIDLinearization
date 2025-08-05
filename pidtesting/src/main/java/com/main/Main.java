@@ -39,10 +39,10 @@ public class Main {
         }
 
         // PID constants (adjust these values to tune the controller)
-        double P = 2.8;  // Proportional constant (force/position)
+        double P = 10;  // Proportional constant (force/position)
         double I = .0;  // Integral constant (force/accumulated error)
-        double D = 3;   // Derivative constant (force/velocity)
-        double m = 10;     // Mass of the system
+        double D = 1;   // Derivative constant (force/velocity)
+        double m = .1;     // Mass of the system
         double f = 1;
 
         int number_motors = 2;
@@ -52,9 +52,9 @@ public class Main {
         Motor motor = MotorLoader.loadMotorByName("Kraken X60 (FOC)*"); // Load motor by name
         motor.setCurrentLimit(40.0); // Set current limit for the motor
 
-        //System functions: //Need to be easier for a user to derive
+        //System functions: 
         FFFunction feedForward = (position, velocity, time) -> { return 0; };
-        SystemForceFunction systemForceFunc = (position, velocity, time) -> { return 0;};
+        SystemForceFunction systemForceFunc = (position, velocity, time) -> { return velocity*-1;};
         ForceMultiplicationFunction forceMult = (position) -> {return 1;};
 
 
@@ -74,7 +74,7 @@ public class Main {
             false,
             true,
             true);
-        plotter.createCommandChart("Motor commmands over time", "time", "Motor command value", solver3.getMotorCommands(), 0.0, dt);
+        plotter.createCommandChart("Motor commmands over time ", "time", "Motor signal voltage", solver3.getMotorCommands(), 0.0, dt);
         // double[] forces = new double[targets.length];
         // for(int i = 0; i < forces.length; i ++){
         //     forces[i] = systemForces( results[i][0], results[i][2], i * dt);

@@ -215,6 +215,12 @@ interface ODEFunction {
     double[] compute(double[] state, double target, double time);
 }
 
+interface ODENoTarget extends ODEFunction {
+    default double[] compute(double[] state, double time) {
+        return compute(state, 0, time);
+    }
+}
+
 @FunctionalInterface
 interface FFFunction{
     double compute(double position, double velocity, double time);
