@@ -2,85 +2,83 @@ package com.main;
 
 import java.io.IOException;
 
+
 /**
  * Main class that runs the simulation for a motor control system.
  * This class demonstrates the use of a Runge-Kutta 4th order (RK4) solver
- * to simulate a system's behavior with PID control, including force calculations
- * based on position, velocity, and a motor's response.
+ * to simulate a system's behavior with PID control, including realistic force calculations.
  */
 public class Main {
     /**
      * Main method that sets up and runs the motor control system simulation.
      * It initializes the PID constants, motor settings, and the RK4 solver to simulate system behavior
-     * and generates plots of the simulation results.
-     * 
+     * with realistic physical parameters and generates plots of the simulation results.
+     *
      * @param args Command-line arguments, not used in this implementation.
      * @throws IOException If there is an issue loading the motor or plotting the chart.
      */
     public static void main(String[] args) throws IOException {
         // Simulation settings
         double startTime = 0.0; // Start time for the simulation
-        double endTime = 20.0;  // End time for the simulation
-        double dt = 0.0001;      // Time step for the simulation
-        double[] initialConditions = {0, 0, 0, 0, 0, 0}; // Initial conditions: position, error, and velocity as well as motor position, velocity, and error
+        double endTime = 1.0;  // End time for the simulation
+        double dt = 0.01;      // Reduced time step for better numerical stability
 
-        // Set up the target trajectory for the simulation (e.g., a position setpoint)
+        // Initial conditions: [position, accumulated error, velocity, motor angular velocity, motor current]
+        double[] initialConditions = {.01, 0, 0, 0};
+
+        // Set up a dynamic target trajectory (sinusoidal for realistic tracking)
         double[] targets = new double[(int) Math.ceil((endTime - startTime) / dt)];
         for (int i = 0; i < targets.length; i++) {
-            if (i < targets.length / 4) {
-                targets[i] = 10; // Initial target value
-            }
-            else if (i < targets.length / 2) {
-                targets[i] = 10; // Initial target value
-            }
-             else {
-                targets[i] = 10; // Target value transitions
-            }
+            double time = i * dt;
+            targets[i] =0;//.01 * Math.sin(0.000000005 * time); // Sinusoidal trajectory with amplitude 5, frequency 0.5 rad/s
         }
 
-        // PID constants (adjust these values to tune the controller)
-        double P = 10;  // Proportional constant (force/position)
-        double I = .0;  // Integral constant (force/accumulated error)
-        double D = 1;   // Derivative constant (force/velocity)
-        double m = .1;     // Mass of the system
-        double f = 1;
+        // PID constants (tuned for a stable and responsive system)
+        double P = 2.0;  // Proportional gain (N/m)
+        double I = 0.1;   // Integral gain (N/(m·s))
+        double D = 2.0;   // Derivative gain (N·s/m)
+        double m = .1;   // Mass of the system (kg)
+        double b = 0.5;   // Viscous friction coefficient (N·s/m)
 
-        int number_motors = 2;
+        int number_motors = 1;
 
-    
         // Motor settings
         Motor motor = MotorLoader.loadMotorByName("Kraken X60 (FOC)*"); // Load motor by name
-        motor.setCurrentLimit(40.0); // Set current limit for the motor
+        motor.setCurrentLimit(40.0); // Set current limit for the motor (A)
 
-        //System functions: 
-        FFFunction feedForward = (position, velocity, time) -> { return 0; };
-        SystemForceFunction systemForceFunc = (position, velocity, time) -> { return velocity*-1;};
-        ForceMultiplicationFunction forceMult = (position) -> {return 1;};
+        // Feedforward function (accounts for friction and desired acceleration)
+        FFFunction feedForward = (position, velocity, time) -> {
+            double targetVelocity = 0.0;
+            if (time < endTime - dt) {
+                targetVelocity = (targets[Math.min((int)((time + dt) / dt), targets.length - 1)] - targets[(int)(time / dt)]) / dt;
+            }
+            return 0;
+            // return m * targetVelocity + b * velocity; // Mass * acceleration + friction
+        };
 
+        // System forces (include viscous friction)
+        SystemForceFunction systemForceFunc = (position, velocity, time) -> 0;//-b * velocity;
+
+        // Force multiplication (e.g., gear ratio or mechanical advantage)
+        ForceMultiplicationFunction forceMult = (position) -> 1.0; // Assume direct drive for simplicity
 
         // Create the RK4 solver with the control system dynamics
-        RK4Solver solver3 = new RK4Solver( P, I, D, m, motor, feedForward, systemForceFunc, forceMult, number_motors, RK4Solver.ControlType.POSITION);
-        
+        RK4Solver solver = new RK4Solver(P, I, D, m, motor, feedForward, systemForceFunc, forceMult, number_motors, RK4Solver.ControlType.POSITION);
 
         // Run the simulation using the RK4 solver
-        double[][] results = solver3.runSimulation(initialConditions, targets, startTime, endTime, dt);
+        double[][] results = solver.runSimulation(initialConditions, targets, startTime, endTime, dt);
 
         // Create and display the simulation results using charts
-        ChartPlotter plotter = new ChartPlotter();
-        plotter.createCombinedChart("System Simulation Results", "Time (s)", results, startTime, dt, 
-            false, 
-            false, 
-            false, 
-            false,
-            true,
-            true);
-        plotter.createCommandChart("Motor commmands over time ", "time", "Motor signal voltage", solver3.getMotorCommands(), 0.0, dt);
-        // double[] forces = new double[targets.length];
-        // for(int i = 0; i < forces.length; i ++){
-        //     forces[i] = systemForces( results[i][0], results[i][2], i * dt);
-        // }
-
-        //plotter.createChart("Forces vs time", "Time", "Force", forces , 0.0, dt);
-        // Additional individual charts can be created here for position, error, velocity, etc.
+        // ChartPlotter plotter = new ChartPlotter();
+        // plotter.createCombinedChart("System Simulation Results", "Time (s)", results, targets, startTime, dt, 
+        //     true,  // Plot position
+        //     false,  // Plot error
+        //     false,  // Plot velocity
+        //     false, //plot acceleration
+        //     false, // Skip motor current
+        //     true   // Plot target
+        // );
+        // plotter.createCommandChart("Motor Commands Over Time", "Time (s)", "Motor Signal Voltage (V)", solver.getMotorCommands(), startTime, dt);
+        System.out.print("Done");
     }
 }

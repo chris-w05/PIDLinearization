@@ -29,7 +29,7 @@ public class MotorLoader {
         output.setKT(kT);
         output.setKV(kV); // ASSUMES A 12V DYNO
         output.setResistance(resistance);
-
+        output.setDampingCoeff(kT * output.getIFree() / output.getFreeSpeed().getMagnitude());
         // Try to load angular momentum, set to default if missing
         Motor.Measurement moi = output.getmoi(); //MOMent of intertia
         if (moi == null) {

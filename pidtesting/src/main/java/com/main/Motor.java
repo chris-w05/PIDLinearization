@@ -10,6 +10,7 @@ import org.jfree.chart.JFreeChart;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
+
 public class Motor {
     // Units
     private double kT;            // Nm/A
@@ -22,6 +23,7 @@ public class Motor {
     // Additional fields for JSON
     private String name;
     private Measurement freeSpeed;
+    private double dampingCoeff = 0; //damping 
     private Measurement stallTorque;
     private Measurement stallCurrent;
     private Measurement freeCurrent;
@@ -30,21 +32,31 @@ public class Motor {
     private String url;
     private Measurement controllerWeight;
     private Measurement moi;
+    private double[] state = new double[2] ; // [angular velocity, current]
 
-    private final ODEFunction motorKinematics = (state, target, time) -> {
-        double omega = state[0]; // Angular acceleration
-        double current = state[1]; // Current
+    private final ODENoTarget motorKinematics = new ODENoTarget() {
+        @Override
+        public double[] compute(double[] state, double target, double time) {
+            return compute(state, time); // delegate to 2-arg version
+        }
 
-        double b = kT*iFree/freeSpeed.magnitude; // Damping coefficient
-        double J = 2.63; // Moment of inertia of motor, 
-        double L = .01; // inductance of motor
-        double[] result = new double[2];
-        result[0] = -omega * b / J + kT * current /J;
-        result[1] =  -omega * kV / J - resistance * current/L;
-        return result;
+        @Override
+        public double[] compute(double[] state, double time) {
+            double omega = state[0];
+            double current = state[1];
+
+            double b = dampingCoeff;
+            double J = 2.63e-5;
+            double L = 8e-6;
+
+            double[] result = new double[2];
+            result[0] = (-omega * b + kT * current) / J;
+            result[1] = (-kV * omega - resistance * current) / L;
+            return result;
+        }
     };
 
-    private RK4Solver motorSolver = new RK4Solver(motorKinematics);
+    private final RK4Solver motorSolver = new RK4Solver(motorKinematics);
 
 
     // Constructor to initialize Motor object
@@ -62,6 +74,13 @@ public class Motor {
         this.iFree = 0;
         this.resistance = 0;
     }
+
+
+    public void step(double dt) {
+        // Use the RK4 solver to update the state
+        state = motorSolver.step(state, 0.0, 0.0, dt);
+    }
+
 
     public void setCurrentLimit(double limit) {
         this.currentLimit = limit;
@@ -88,7 +107,7 @@ public class Motor {
         return  kT*maxCurrentFromVel(velocity);
     }
 
-    public double controllerSingalFromTorque( double torque, double velocity){
+    public double controllerSignalFromTorque( double torque, double velocity){
         double maxTorque = maxTorqueFromVel(velocity);
         return Math.max( Math.min(torque/maxTorque, 1), -1);
     }
@@ -161,6 +180,15 @@ public class Motor {
         return url;
     }
 
+    public double getResistance(){
+        return resistance;
+    }
+
+    public double getDampingCoeff(){
+        return dampingCoeff;
+    }
+
+
     public Measurement getControllerWeight() {
         return controllerWeight;
     }
@@ -169,11 +197,16 @@ public class Motor {
         return moi;
     }
 
-    public Measurement getMOI() {
-        return moi;
+    public double getIFree(){
+        return iFree;
     }
+
     public double getKT() {
         return kT;
+    }
+
+    public double getKV(){
+        return kV;
     }
 
     public void setKT(double value){
@@ -188,11 +221,18 @@ public class Motor {
         this.resistance = value;
     }
 
+    public void setDampingCoeff(double value){
+        this.dampingCoeff = value;
+    }
+
     public void setIFree(double value){
         this.iFree = value;
     }
 
     public void setMOI(double value, String unit){
+        if (this.moi == null) {
+            this.moi = new Measurement();
+        }
         this.moi.magnitude = value;
         this.moi.unit = unit;
     }
